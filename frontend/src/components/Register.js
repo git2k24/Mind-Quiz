@@ -1,4 +1,3 @@
-// frontend/src/components/Register.js
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -7,7 +6,7 @@ import toast from 'react-hot-toast';
 
 const Register = () => {
   const [formData, setFormData] = useState({
-    username: "", // Changed from 'name' to 'username'
+    username: "",
     email: "",
     password: "",
     role: "student",
@@ -22,8 +21,7 @@ const Register = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const res = await registerUser(formData);
-      // After successful registration, proceed to log in to get a token
+      await registerUser(formData);
       const loginRes = await loginUser({ email: formData.email, password: formData.password });
       if (loginRes.data.token) {
           login(loginRes.data.token);
@@ -36,44 +34,44 @@ const Register = () => {
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        <div className="auth-header">
-          <h2 className="auth-title">Create Account</h2>
-          <p>Sign up to start taking and creating quizzes.</p>
+    <div className="flex justify-center items-center min-h-[calc(100vh-120px)]">
+      <div className="content-card w-full max-w-md">
+        <div className="text-center mb-8">
+          <h2 className="text-3xl font-bold text-text">Create Your Account</h2>
+          <p className="text-text-secondary mt-2">Sign up to start creating and taking quizzes.</p>
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label className="form-label">Username</label>
+          <div className="mb-4">
+            <label className="block text-text-secondary text-sm font-bold mb-2">Username</label>
             <input
               type="text"
-              name="username" // Changed from 'name'
-              className="form-input"
+              name="username"
+              className="form-input w-full"
               value={formData.username}
               onChange={handleChange}
               required
             />
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Email</label>
+          <div className="mb-4">
+            <label className="block text-text-secondary text-sm font-bold mb-2">Email</label>
             <input
               type="email"
               name="email"
-              className="form-input"
+              className="form-input w-full"
               value={formData.email}
               onChange={handleChange}
               required
             />
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Password</label>
+          <div className="mb-4">
+            <label className="block text-text-secondary text-sm font-bold mb-2">Password</label>
             <input
               type="password"
               name="password"
-              className="form-input"
+              className="form-input w-full"
               value={formData.password}
               onChange={handleChange}
               minLength="6"
@@ -81,11 +79,11 @@ const Register = () => {
             />
           </div>
 
-          <div className="form-group">
-            <label className="form-label">I am a...</label>
+          <div className="mb-6">
+            <label className="block text-text-secondary text-sm font-bold mb-2">I am a...</label>
             <select
               name="role"
-              className="form-select"
+              className="form-select w-full"
               value={formData.role}
               onChange={handleChange}
             >
@@ -94,13 +92,13 @@ const Register = () => {
             </select>
           </div>
 
-          <button type="submit" className="btn btn-primary btn-block">
+          <button type="submit" className="w-full bg-primary hover:bg-primary-dark text-white font-bold py-3 px-4 rounded-lg transition-all duration-300">
             Register
           </button>
         </form>
 
-        <p style={{ marginTop: "1rem", textAlign: "center" }}>
-          Already have an account? <Link to="/login">Login</Link>
+        <p className="text-center text-text-secondary mt-6">
+          Already have an account? <Link to="/login" className="font-bold text-primary hover:underline">Login</Link>
         </p>
       </div>
     </div>

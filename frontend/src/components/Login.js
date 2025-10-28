@@ -1,4 +1,3 @@
-// frontend/src/components/Login.js
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -19,59 +18,58 @@ const Login = () => {
 
     try {
       const res = await loginUser(formData);
-      // Check for the token in the response data
       if (res.data.token) {
-        // Pass the token to the context login function
         login(res.data.token);
         toast.success('Login successful!');
         navigate("/dashboard");
       }
     } catch (err) {
-      // Use the centralized error handler from api.js
       handleApiError(err);
     }
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        <div className="auth-header">
-          <h2 className="auth-title">Login</h2>
-          <p>Welcome back! Please login to continue.</p>
+    // This container centers the card on the page
+    <div className="flex justify-center items-center min-h-[calc(100vh-120px)]">
+      {/* Replaced .auth-card with the more versatile .content-card */}
+      <div className="content-card w-full max-w-md">
+        <div className="text-center mb-8">
+          <h2 className="text-3xl font-bold text-text">Welcome Back!</h2>
+          <p className="text-text-secondary mt-2">Please login to continue to your dashboard.</p>
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label className="form-label">Email</label>
+          <div className="mb-4">
+            <label className="block text-text-secondary text-sm font-bold mb-2">Email</label>
             <input
               type="email"
               name="email"
-              className="form-input"
+              className="form-input w-full"
               value={formData.email}
               onChange={handleChange}
               required
             />
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Password</label>
+          <div className="mb-6">
+            <label className="block text-text-secondary text-sm font-bold mb-2">Password</label>
             <input
               type="password"
               name="password"
-              className="form-input"
+              className="form-input w-full"
               value={formData.password}
               onChange={handleChange}
               required
             />
           </div>
 
-          <button type="submit" className="btn btn-primary btn-block">
+          <button type="submit" className="w-full bg-primary hover:bg-primary-dark text-white font-bold py-3 px-4 rounded-lg transition-all duration-300">
             Login
           </button>
         </form>
 
-        <p style={{ marginTop: "1rem", textAlign: "center" }}>
-          Don’t have an account? <Link to="/register">Register</Link>
+        <p className="text-center text-text-secondary mt-6">
+          Don’t have an account? <Link to="/register" className="font-bold text-primary hover:underline">Register</Link>
         </p>
       </div>
     </div>

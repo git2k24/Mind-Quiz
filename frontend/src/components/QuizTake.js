@@ -1,27 +1,25 @@
-// frontend/src/components/QuizTake.js
-
 import React, { useEffect, useState } from "react";
-// --- FIX: Import useNavigate for redirection and our API services ---
 import { useParams, useNavigate } from "react-router-dom";
-import { getQuizById, submitQuiz, handleApiError } from "../services/api"; // Use our services instead of axios
+import { getQuizById, submitQuiz, handleApiError } from "../services/api";
 import toast from "react-hot-toast";
 
 export default function QuizTake() {
   const { id } = useParams();
-  const navigate = useNavigate(); // <-- Hook for redirection
+  const navigate = useNavigate();
+  
   const [quiz, setQuiz] = useState(null);
   const [answers, setAnswers] = useState({});
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false); // <-- Add state for submission process
+  const [submitting, setSubmitting] = useState(false);
+  
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
 
   useEffect(() => {
     const fetchQuiz = async () => {
       try {
-        // --- FIX: Use the getQuizById service which includes the auth token ---
         const res = await getQuizById(id);
         setQuiz(res.data);
       } catch (err) {
-        // Use our central error handler
         handleApiError(err);
       } finally {
         setLoading(false);
@@ -30,16 +28,27 @@ export default function QuizTake() {
     fetchQuiz();
   }, [id]);
 
-  const handleOptionChange = (qId, optionIdx) => {
+  const handleOptionChange = (questionId, optionIndex) => {
     setAnswers({
       ...answers,
-      [qId]: optionIdx, // Store only the index for single-choice
+      [questionId]: optionIndex,
     });
   };
 
+  const goToNextQuestion = () => {
+    if (quiz && currentQuestionIndex < quiz.questions.length - 1) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+    }
+  };
+
+  const goToPrevQuestion = () => {
+    if (currentQuestionIndex > 0) {
+      setCurrentQuestionIndex(currentQuestionIndex - 1);
+    }
+  };
+
   const handleSubmit = async () => {
-    // Check if all questions have been answered
-    if (Object.keys(answers).length !== quiz.questions.length) {
+    if (quiz && Object.keys(answers).length !== quiz.questions.length) {
       return toast.error("Please answer all questions before submitting.");
     }
     
@@ -47,22 +56,19 @@ export default function QuizTake() {
     try {
       const payload = {
         quizId: quiz._id,
-        // Format the answers for the backend
         answers: Object.entries(answers).map(([questionId, selectedOptionIndex]) => ({
           questionId: questionId,
-          selectedOptions: [selectedOptionIndex], // Backend expects an array
+          selectedOptions: [selectedOptionIndex],
         })),
       };
       
-      // --- FIX: Use the submitQuiz service ---
       const res = await submitQuiz(payload);
       toast.success("Quiz submitted successfully!");
 
-      // --- UX IMPROVEMENT: Redirect to the result page ---
       if (res.data.resultId) {
         navigate(`/result/${res.data.resultId}`);
       } else {
-        navigate('/my-results'); // Fallback redirect
+        navigate('/my-results');
       }
 
     } catch (err) {
@@ -72,45 +78,78 @@ export default function QuizTake() {
     }
   };
 
-  if (loading) return <div className="text-center p-8"><p>Loading quiz...</p></div>;
-  if (!quiz) return <div className="text-center p-8"><p>Quiz not found.</p></div>;
+  if (loading) return <div className="text-center p-8 text-text-secondary"><p>Loading quiz...</p></div>;
+  if (!quiz) return <div className="text-center p-8 text-text-secondary"><p>Quiz not found.</p></div>;
+
+  const currentQuestion = quiz.questions[currentQuestionIndex];
+  const totalQuestions = quiz.questions.length;
 
   return (
-    <div className="bg-white p-6 md:p-8 rounded-lg shadow-md max-w-4xl mx-auto my-8">
-      <h1 className="text-3xl font-bold text-gray-800 mb-2">{quiz.title}</h1>
-      <p className="text-gray-600 mb-8">{quiz.description}</p>
+    <div className="container mx-auto p-4 max-w-5xl">
+      {/* --- UPDATED: Text colors now use the 'text-text' theme color --- */}
+      <div className="text-center mb-8">
+        <h1 className="text-4xl font-bold text-text">{quiz.title}</h1>
+        <p className="text-lg text-text-secondary mt-2">{quiz.description}</p>
+      </div>
 
-      {quiz.questions?.map((q, qIdx) => (
-        <div key={q._id} className="mb-8 border-t border-gray-200 pt-6">
-          <h2 className="font-semibold text-lg text-gray-700 mb-4">
-            {qIdx + 1}. {q.text}
-          </h2>
-          <div className="ml-4 mt-2 space-y-3">
-            {q.options.map((opt, optIdx) => (
-              <label key={optIdx} className="block p-4 rounded-lg border border-gray-300 hover:bg-gray-50 cursor-pointer has-[:checked]:bg-blue-50 has-[:checked]:border-blue-500 transition-colors">
+      <div className="content-card">
+        <div>
+          {/* --- UPDATED: Text colors updated to match the theme --- */}
+          <div className="flex justify-between items-center mb-6 pb-4 border-b border-border">
+            <h2 className="text-2xl font-semibold text-text">
+              Question {currentQuestionIndex + 1}
+              <span className="text-lg text-text-secondary">/{totalQuestions}</span>
+            </h2>
+          </div>
+          
+          <p className="text-xl text-text mb-8 min-h-[60px] break-words whitespace-pre-wrap">{currentQuestion.text}</p>
+
+          <div className="space-y-4">
+            {currentQuestion.options.map((opt, optIdx) => (
+              <label key={optIdx} className="flex items-center p-4 rounded-lg border-2 border-border cursor-pointer transition-all has-[:checked]:bg-primary/10 has-[:checked]:border-primary">
                 <input
                   type="radio"
-                  name={`q-${q._id}`}
+                  name={`q-${currentQuestion._id}`}
                   value={optIdx}
-                  checked={answers[q._id] === optIdx}
-                  onChange={() => handleOptionChange(q._id, optIdx)}
-                  className="mr-3"
+                  checked={answers[currentQuestion._id] === optIdx}
+                  onChange={() => handleOptionChange(currentQuestion._id, optIdx)}
+                  className="h-5 w-5 mr-4 border-gray-300 text-primary focus:ring-primary"
                   disabled={submitting}
                 />
-                {opt.text}
+                <span className="text-lg text-text break-words whitespace-pre-wrap">{opt.text}</span>
               </label>
             ))}
           </div>
         </div>
-      ))}
+      </div>
+      
+      {/* --- UPDATED: Navigation buttons styled for the new theme --- */}
+      <div className="mt-6 flex justify-between items-center">
+        <button 
+          onClick={goToPrevQuestion}
+          disabled={currentQuestionIndex === 0}
+          className="btn bg-card hover:bg-border text-text border border-border disabled:opacity-50"
+        >
+          Previous
+        </button>
 
-      <button
-        onClick={handleSubmit}
-        disabled={submitting || loading}
-        className="w-full bg-blue-600 text-white font-semibold py-3 px-8 rounded-lg shadow-md hover:bg-blue-700 transition duration-300 disabled:opacity-50 disabled:cursor-not-allowed mt-4"
-      >
-        {submitting ? 'Submitting...' : 'Submit Quiz'}
-      </button>
+        {currentQuestionIndex === totalQuestions - 1 ? (
+          <button
+            onClick={handleSubmit}
+            disabled={submitting}
+            className="btn bg-success hover:opacity-90 text-white font-bold px-8"
+          >
+            {submitting ? 'Submitting...' : 'Submit Quiz'}
+          </button>
+        ) : (
+          <button 
+            onClick={goToNextQuestion}
+            className="btn bg-primary hover:bg-primary-dark text-white"
+          >
+            Next
+          </button>
+        )}
+      </div>
     </div>
   );
 }

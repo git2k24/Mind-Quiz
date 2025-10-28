@@ -1,4 +1,3 @@
-// frontend/src/App.js
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -13,7 +12,8 @@ import CreateQuiz from './components/CreateQuiz';
 import QuizTake from './components/QuizTake';
 import MyResults from './components/MyResults';
 import Result from './components/Result';
-import QuizAnalytics from './components/QuizAnalytics'; // 1. Import the new component
+import QuizAnalytics from './components/QuizAnalytics';
+import LandingPage from './components/LandingPage'; // Import the new LandingPage
 
 function App() {
   return (
@@ -22,11 +22,14 @@ function App() {
         <Toaster position="top-center" reverseOrder={false} />
         <div className="App">
           <Navigation />
-          <main className="container mx-auto">
+          <main> {/* Removed container class to allow landing page full width */}
             <Routes>
               {/* Public Routes */}
               <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
               <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+              
+              {/* The new landing page is now the default public route */}
+              <Route path="/" element={<PublicRoute><LandingPage /></PublicRoute>} />
 
               {/* Private Routes */}
               <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
@@ -35,14 +38,11 @@ function App() {
               <Route path="/result/:id" element={<PrivateRoute><Result /></PrivateRoute>} />
 
               {/* Teacher Only Routes */}
-              <Route path="/create-quiz" element={<TeacherRoute><CreateQuiz /></TeacherRoute>} />
-              {/* 2. Add the new route for analytics */}
-              <Route path="/quiz/:id/analytics" element={<TeacherRoute><QuizAnalytics /></TeacherRoute>} />
+              <Route path="/create-quiz" element={<PrivateRoute authorize="teacher"><CreateQuiz /></PrivateRoute>} />
+              <Route path="/quiz/:id/analytics" element={<PrivateRoute authorize="teacher"><QuizAnalytics /></PrivateRoute>} />
 
-
-              {/* Default Redirect */}
-              <Route path="/" element={<Navigate to="/dashboard" />} />
-              <Route path="*" element={<Navigate to="/dashboard" />} />
+              {/* Wildcard redirect */}
+              <Route path="*" element={<Navigate to="/" />} />
             </Routes>
           </main>
         </div>
@@ -51,23 +51,28 @@ function App() {
   );
 }
 
-// Route Guards
-function PrivateRoute({ children }) {
+// Updated Route Guards
+function PrivateRoute({ children, authorize }) {
   const { user, loading } = useAuth();
-  if (loading) return <div>Loading...</div>;
-  return user ? children : <Navigate to="/login" />;
+  if (loading) return <div>Loading...</div>; // Or a loading spinner component
+
+  if (!user) {
+    return <Navigate to="/login" />;
+  }
+
+  if (authorize && user.role !== authorize) {
+    return <Navigate to="/dashboard" />;
+  }
+
+  return children;
 }
 
 function PublicRoute({ children }) {
   const { user, loading } = useAuth();
   if (loading) return <div>Loading...</div>;
+
   return !user ? children : <Navigate to="/dashboard" />;
 }
 
-function TeacherRoute({ children }) {
-  const { user, loading } = useAuth();
-  if (loading) return <div>Loading...</div>;
-  return user && user.role === 'teacher' ? children : <Navigate to="/dashboard" />;
-}
-
 export default App;
+
